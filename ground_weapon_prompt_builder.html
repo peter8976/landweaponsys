@@ -1,0 +1,98 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>지상군 무기체계 프롬프트 빌더</title><style>
+*{box-sizing:border-box}body{margin:0;background:#111713;color:#f0f4ed;font:15px/1.6 "Malgun Gothic",system-ui,sans-serif}header{background:#263b2c;border-bottom:1px solid #435447;padding:32px max(20px,calc((100% - 1320px)/2))}h1{font-size:clamp(22px,4vw,34px);margin:0}h2{font-size:19px;margin:0 0 14px}p{color:#abb9a9}header p{margin:5px 0}main{max-width:1360px;margin:auto;padding:20px}.layout{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}.card{background:#1b2620;border:1px solid #38473d;border-radius:12px;padding:20px;margin-bottom:16px}.toolbar{display:grid;grid-template-columns:2fr 1fr 2fr;gap:14px}input,select,textarea,button{font:inherit}input[type=text],textarea,select{display:block;width:100%;border:1px solid #435447;border-radius:7px;background:#111914;color:#f0f4ed;padding:10px;margin:6px 0 12px}textarea{resize:vertical}button,a.btn{display:inline-block;padding:10px 14px;border:1px solid #52624e;border-radius:7px;background:#304334;color:#f5f7f2;cursor:pointer;text-decoration:none;font:600 14px system-ui}button.primary{background:#b5d470;color:#172211;border-color:#b5d470}button:hover{filter:brightness(1.15)}details{border:1px solid #435447;border-radius:8px;padding:12px;margin:10px 0}summary{font-weight:bold;cursor:pointer}.choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:260px;overflow:auto;margin:12px 0}.choices label{padding:8px;border:1px solid #38473d;border-radius:6px;background:#141d17;display:flex;gap:6px;font-size:13px;align-items:flex-start}.choices label[hidden],[hidden]{display:none!important}.choices label:has(input:checked){border-color:#b5d470;background:#283b25}.choices small{display:block;color:#a1b2a2;font-size:11px}input[type=checkbox]{accent-color:#b5d470}.preview{position:sticky;top:15px}#output{height:560px;line-height:1.7}.buttons{display:flex;gap:8px;flex-wrap:wrap}.muted{font-size:12px;color:#a9b7a9}label{font-size:13px}footer{text-align:center;padding:20px;color:#9baa9a;font-size:12px}@media(max-width:850px){.layout,.toolbar{grid-template-columns:1fr}.preview{position:static}}@media(max-width:450px){.choices{grid-template-columns:1fr}main{padding:10px}.card{padding:14px}}
+</style></head><body><header><h1>지상군 무기체계 프롬프트 빌더</h1><p>ChatGPT 이미지 생성 · 9개 구성 요소 · 180개 키워드</p></header><main><div class="card toolbar"><label>프롬프트 구조<select id="mode"><option value="A">기본 구조형</option><option value="B">역할 지정형</option><option value="C">연속성 유지형</option></select></label><label>키워드 언어<select id="lang"><option value="ko">한국어</option><option value="en">English</option><option value="both">한영 병기</option></select></label><label>예시 프리셋<select id="preset"><option value="">직접 구성</option></select></label></div><div class="layout"><section><div class="card"><h2>키워드 선택</h2><input id="search" type="text" placeholder="한글·영문 키워드 검색"><div id="fields"></div></div><div class="card"><h2>세부 설정</h2><div id="purposebox" hidden><label>제작 목적<textarea id="purpose">방산 홍보 및 교육용 이미지 제작</textarea></label></div><div id="continuitybox" hidden><label>기준 이미지<textarea id="reference">직전에 생성한 이미지를 참조합니다.</textarea></label><label>고정 요소<textarea id="fixed">동일한 차량 외형, 위장 도색, 배경 및 조명 유지</textarea></label><label>변경 요소<textarea id="change"></textarea></label><label>연속성<textarea id="continuity">이전 장면에서 약 1초 후</textarea></label></div><label>추가 요구사항<textarea id="extra" rows="4" placeholder="참조 이미지 및 세부 요구사항 입력"></textarea></label></div></section><section class="preview"><div class="card"><h2>완성된 프롬프트</h2><div id="count" class="muted"></div><textarea id="output"></textarea><div class="buttons"><button class="primary" id="copy">복사</button><button id="save">TXT 저장</button><button id="reset">초기화</button><a class="btn" href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT 열기</a></div><p id="status" role="status"></p></div><div class="card"><h2>검증 사항</h2><p class="muted">실제 장비의 공개 사진을 참조하여 외형과 비율을 검증하세요. 4K 및 8K 키워드는 실제 출력 해상도를 보장하지 않습니다.</p></div></section></div></main><footer>Ground Weapon System Prompt Builder</footer><script>(function init(data) {
+ const $ = id => document.getElementById(id);
+ const rows = [];
+ const defaults = [0,0,0,0,3,0,0,0,0];
+ data.forEach(([name,k,e],i)=>{
+  const ko=k.split(";"), en=e.split(";");
+  const d=document.createElement("details");
+  d.open=i<2;
+  const s=document.createElement("summary");
+  s.textContent=name+" · 20개";
+  d.append(s);
+  const group=document.createElement("div");
+  group.className="choices";
+  const checks=ko.map((word,j)=>{
+   const l=document.createElement("label");
+   const c=document.createElement("input");
+   c.type="checkbox";c.checked=j===defaults[i];
+   const span=document.createElement("span");
+   span.textContent=word;
+   const small=document.createElement("small");
+   small.textContent=en[j];span.append(small);
+   l.append(c,span);group.append(l);
+   l.dataset.keyword=(word+" "+en[j]).toLowerCase();
+   c.onchange=generate;
+   return c;
+  });
+  const custom=document.createElement("input");
+  custom.type="text";custom.placeholder="추가 키워드 직접 입력";
+  custom.oninput=generate;
+  d.append(group,custom);$("fields").append(d);
+  rows.push({name,ko,en,checks,custom});
+ });
+ function values(){
+  return rows.map(r=>r.checks.flatMap((c,j)=>{
+   if(!c.checked)return [];
+   return [$("lang").value==="en"?r.en[j]:$("lang").value==="both"?r.ko[j]+" ("+r.en[j]+")":r.ko[j]];
+  }).concat(r.custom.value.trim()?[r.custom.value.trim()]:[]).join(", "));
+ }
+ function generate(){
+  const v=values();let entries;
+  $("purposebox").hidden=$("mode").value!=="B";
+  $("continuitybox").hidden=$("mode").value!=="C";
+  if($("mode").value==="A"){
+   entries=rows.map((r,i)=>[r.name,v[i]]);
+  }else if($("mode").value==="B"){
+   entries=[["역할",v[0]],["제작 목적",$("purpose").value],["핵심 대상",v[1]],["요구사항",v.slice(2,5).filter(Boolean).join(", ")],["스타일 및 조명",v.slice(5,7).filter(Boolean).join(", ")],["제약조건",v[7]],["결과물",v[8]]];
+  }else{
+   entries=[["기준 이미지",$("reference").value],["대상",v[1]],["역할",v[0]],["고정 요소",[$("fixed").value,...v.slice(3,7)].filter(Boolean).join(", ")],["변경 요소",[v[2],$("change").value].filter(Boolean).join(", ")],["연속성",$("continuity").value],["제약조건",v[7]],["출력 형식",v[8]]];
+  }
+  entries.push(["추가 요구사항",$("extra").value]);
+  $("output").value=entries.filter(x=>x[1].trim()).map(x=>"["+x[0]+"]\n"+x[1]).join("\n\n")+"\n\n위 조건을 반영하여 이미지를 생성해줘.";
+  count();
+ }
+ function count(){$("count").textContent=$("output").value.length+"자"}
+ $("output").oninput=count;
+ ["mode","lang","purpose","reference","fixed","change","continuity","extra"].forEach(id=>$(id).oninput=generate);
+ $("search").oninput=()=>{
+  const q=$("search").value.toLowerCase().trim();
+  document.querySelectorAll("[data-keyword]").forEach(l=>l.hidden=!l.dataset.keyword.includes(q));
+  if(q)document.querySelectorAll("details").forEach(d=>d.open=true);
+ };
+ const presets=[
+ ["A-1. K2 험지 주행","A",[0,0,0,0,3,0,6,0,0]],
+ ["A-2. K9 자주포","A",[2,2,13,11,1,3,9,0,0]],
+ ["B-1. K21 홍보","B",[15,5,0,5,5,4,0,0,0]],
+ ["B-2. 통합 홍보","B",[10,0,13,14,14,4,0,14,0]],
+ ["C-1. K2 포탑 회전","C",[0,0,2,0,3,0,0,8,0]],
+ ["C-2. K2 전진 주행","C",[0,0,0,0,3,0,0,19,0]]
+ ];
+ presets.forEach((p,i)=>$("preset").add(new Option(p[0],i)));
+ $("preset").onchange=()=>{
+  if($("preset").value==="")return;
+  const i=Number($("preset").value),p=presets[i];
+  rows.forEach((r,n)=>{r.checks.forEach((c,j)=>c.checked=j===p[2][n]);r.custom.value=""});
+  $("mode").value=p[1];$("change").value="";
+  $("extra").value="";
+  if(i===3)rows[1].custom.value="K9 자주포, K21 보병전투차량, K239 천무";
+  if(i===4)$("change").value="포탑을 오른쪽으로 회전한 모습, 차체 방향 유지";
+  if(i===5)$("change").value="전차가 앞으로 이동하며 흙먼지와 진흙이 튀는 모습";
+  generate();
+ };
+ $("reset").onclick=()=>{
+  rows.forEach((r,i)=>{r.checks.forEach((c,j)=>c.checked=j===defaults[i]);r.custom.value=""});
+  $("mode").value="A";$("lang").value="ko";$("preset").value="";$("extra").value="";$("search").value="";$("search").dispatchEvent(new Event("input"));
+  generate();
+ };
+ $("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("output").value);$("status").textContent="복사 완료"}
+  catch{$("output").select();$("status").textContent=document.execCommand("copy")?"복사 완료":"Ctrl+C로 복사하세요"}
+ };
+ $("save").onclick=()=>{
+  const a=document.createElement("a"),url=URL.createObjectURL(new Blob(["\uFEFF",$("output").value],{type:"text/plain;charset=utf-8"}));
+  a.href=url;a.download="ground_weapon_prompt.txt";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ };
+ generate();
+})([["Role (역할)","방산 전문 사진작가;군사 전문 사진작가;군사 다큐멘터리 제작자;방산 홍보 전문가;무기체계 전문 일러스트레이터;군사 전문 콘셉트 아티스트;3D 모델링 전문가;시네마틱 영상 감독;군사 전문 아트디렉터;산업 제품 사진작가;방산 전시회 디자이너;군사 역사 전문가;기술 시각화 전문가;디지털 트윈 시각화 전문가;군사 시뮬레이션 디자이너;방산 광고 디자이너;컴퓨터 그래픽 전문가;군사 전문 스토리보드 작가;미래 무기체계 콘셉트 디자이너;군사 전문 인포그래픽 디자이너","Defense Photographer;Military Photographer;Military Documentary Producer;Defense PR Specialist;Military Systems Illustrator;Military Concept Artist;3D Modeling Artist;Cinematic Director;Military Art Director;Industrial Product Photographer;Defense Exhibition Designer;Military Historian;Technical Visualization Specialist;Digital Twin Visualization Specialist;Military Simulation Designer;Defense Advertising Designer;Computer Graphics Artist;Military Storyboard Artist;Future Military Systems Concept Designer;Military Infographic Designer"],["Subject (주제)","K2 흑표전차;K1A2 전차;K9 자주포;K9A1 자주포;K10 탄약운반장갑차;K21 보병전투차량;K200 장갑차;K808 차륜형장갑차;K806 차륜형장갑차;K239 천무;K55A1 자주포;K30 비호;비호복합;천마 지대공 유도무기체계;K600 장애물개척전차;K1 구난전차;K1 교량전차;다목적 무인차량;지상 감시정찰 로봇;차세대 전차 콘셉트","K2 Black Panther;K1A2 Main Battle Tank;K9 Thunder;K9A1 Self-Propelled Howitzer;K10 Ammunition Resupply Vehicle;K21 Infantry Fighting Vehicle;K200 Armored Personnel Carrier;K808 Wheeled Armored Vehicle;K806 Wheeled Armored Vehicle;K239 Chunmoo;K55A1 Self-Propelled Howitzer;K30 Biho;Biho Hybrid;K-SAM Chunma;K600 Combat Engineer Vehicle;K1 Recovery Vehicle;K1 Armored Vehicle-Launched Bridge;Multipurpose Unmanned Ground Vehicle;Ground Reconnaissance Robot;Next-Generation Tank Concept"],["Action (동작)","험지 주행;고속 주행;포탑 회전;포신 상승;포신 하강;궤도 회전;경사로 등판;경사로 하강;하천 도하;진흙길 통과;장애물 통과;제자리 선회;후진 주행;정차 및 대기;대열 주행;흙먼지 비산;물보라 발생;설원 주행;정비 및 점검;야외 기동 시연","Rough Terrain Driving;High-Speed Driving;Turret Rotation;Gun Barrel Elevation;Gun Barrel Depression;Track Rotation;Uphill Climbing;Downhill Driving;River Crossing;Muddy Terrain Traversal;Obstacle Traversal;Pivot Turning;Reverse Driving;Stationary Standby;Formation Driving;Dust Scattering;Water Splashing;Snowfield Driving;Maintenance and Inspection;Outdoor Mobility Demonstration"],["Context (배경)","한국의 산악지형;비포장 훈련장;사막지형;눈 덮인 설원;울창한 산림;넓은 초원;진흙투성이 도로;자갈길;하천 및 계곡;흐린 하늘;폭우가 내리는 환경;안개가 자욱한 새벽;해 질 녘 산악지형;야간 훈련장;방산 전시회;군사 장비 정비고;무기체계 생산공장;미래형 군사기지;검은색 스튜디오 배경;흰색 스튜디오 배경","Korean Mountainous Terrain;Unpaved Training Ground;Desert Terrain;Snow-Covered Landscape;Dense Forest;Open Grassland;Muddy Road;Gravel Road;River and Valley;Overcast Sky;Heavy Rain Environment;Foggy Dawn;Mountain Landscape at Sunset;Night Training Ground;Defense Exhibition;Military Maintenance Hangar;Defense Manufacturing Facility;Futuristic Military Base;Black Studio Background;White Studio Background"],["Composition (구도)","정면 구도;측면 구도;후면 구도;정면 45도 구도;후면 45도 구도;로우 앵글;하이 앵글;수직 상공 구도;조감도;지면 밀착 구도;클로즈업;극단적 클로즈업;와이드 앵글;초광각 구도;파노라마 구도;중앙 대칭 구도;삼분할 구도;사선 구도;추적 촬영 구도;아이소메트릭 구도","Front View;Side View;Rear View;Front Three-Quarter View;Rear Three-Quarter View;Low Angle;High Angle;Top-Down View;Bird's-Eye View;Ground-Level View;Close-Up;Extreme Close-Up;Wide Angle;Ultra-Wide Angle;Panoramic Composition;Centered Symmetrical Composition;Rule of Thirds;Diagonal Composition;Tracking Shot;Isometric View"],["Style (스타일)","극사실주의;실사 사진 스타일;영화적 표현;군사 다큐멘터리;방산 광고 스타일;3D 렌더링;언리얼 엔진풍;물리 기반 렌더링;기술 일러스트레이션;청사진 스타일;미래형 콘셉트 아트;SF 스타일;군사 시뮬레이션 스타일;디지털 페인팅;유화 스타일;수채화 스타일;흑백 다큐멘터리;미니어처 디오라마;인포그래픽 스타일;프리미엄 제품 카탈로그","Hyperrealism;Photorealistic Style;Cinematic Style;Military Documentary Style;Defense Commercial Style;3D Rendering;Unreal Engine Style;Physically Based Rendering;Technical Illustration;Blueprint Style;Futuristic Concept Art;Science Fiction Style;Military Simulation Style;Digital Painting;Oil Painting Style;Watercolor Style;Black-and-White Documentary;Miniature Diorama;Infographic Style;Premium Product Catalog Style"],["Lighting (조명)","자연광;역광;측면광;정면광;상부 조명;하부 조명;시네마틱 조명;골든아워 조명;블루아워 조명;부드러운 확산광;강렬한 직사광;고대비 조명;저조도 조명;로우키 조명;하이키 조명;윤곽 강조 조명;안개 속 빛줄기;스튜디오 조명;달빛 조명;금속 반사광","Natural Lighting;Backlighting;Side Lighting;Front Lighting;Overhead Lighting;Underlighting;Cinematic Lighting;Golden Hour Lighting;Blue Hour Lighting;Soft Diffused Lighting;Hard Direct Lighting;High-Contrast Lighting;Low-Light Environment;Low-Key Lighting;High-Key Lighting;Rim Lighting;Volumetric Lighting;Studio Lighting;Moonlight;Metallic Specular Highlights"],["Constraints (제약조건)","실제 장비 외형 유지;참조 이미지 기반 생성;실제 차체 비율 유지;포탑 외형 유지;포방패 외형 유지;포신 외형 유지;궤도 외형 유지;위장 도색 유지;동일한 배경 유지;동일한 조명 유지;동일한 카메라 위치 유지;동일한 촬영 각도 유지;동일한 피사체 유지;임의의 장비 추가 금지;다른 무기체계 혼합 금지;비현실적인 구조 변형 금지;불필요한 문자 제외;로고 및 워터마크 제외;과도한 특수효과 제외;움직이는 부분에만 모션 블러 적용","Preserve Real Vehicle Appearance;Reference Image-Based Generation;Maintain Accurate Hull Proportions;Preserve Turret Appearance;Preserve Gun Mantlet Appearance;Preserve Gun Barrel Appearance;Preserve Track Appearance;Maintain Camouflage Pattern;Maintain Background Consistency;Maintain Lighting Consistency;Maintain Camera Position;Maintain Camera Angle;Maintain Subject Consistency;No Additional Equipment;No Mixing of Military Systems;No Unrealistic Structural Distortion;No Unnecessary Text;No Logos or Watermarks;No Excessive Visual Effects;Motion Blur on Moving Parts Only"],["Output (출력 형식)","16:9 가로형;9:16 세로형;1:1 정사각형;4:3 표준 화면;3:2 사진 비율;21:9 초광각 화면;4:5 세로형;고해상도;4K 수준의 디테일;8K 수준의 디테일;초정밀 디테일;선명한 초점;고명암비 표현;투명 배경 이미지;PPT 발표자료용;기업 홍보 브로슈어용;방산 전시회 포스터용;제품 카탈로그용;연속 장면 이미지;영상 제작용 키프레임","16:9 Landscape;9:16 Portrait;1:1 Square;4:3 Standard;3:2 Photography Ratio;21:9 Ultrawide;4:5 Portrait;High Resolution;4K-Level Detail;8K-Level Detail;Ultra-Detailed;Sharp Focus;High Dynamic Range;Transparent Background;Presentation-Ready Image;Corporate Brochure Image;Defense Exhibition Poster;Product Catalog Image;Sequential Scene Image;Video Production Keyframe"]]);</script></body></html>
